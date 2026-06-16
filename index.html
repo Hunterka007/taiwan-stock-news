@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台股七日重磅新聞盤點 ｜ 2026/06/10 – 06/16</title>
+<meta name="description" content="台灣股市最近七天重磅新聞盤點：大盤時間軸、互動走勢圖、即時新聞自動更新。">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0b0e14;
+    --panel:#141925;
+    --panel-2:#1b2230;
+    --line:#27303f;
+    --txt:#e7ecf3;
+    --muted:#93a1b5;
+    --red:#ff5b6e;      /* 台股慣例：紅漲 */
+    --green:#27c281;    /* 綠跌 */
+    --gold:#f4c560;
+    --blue:#5aa9ff;
+    --shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%,#16203a 0,var(--bg) 55%);
+    color:var(--txt);line-height:1.7;-webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  /* Header */
+  header{padding:64px 0 28px;border-bottom:1px solid var(--line)}
+  .eyebrow{color:var(--gold);font-weight:700;letter-spacing:.18em;font-size:.8rem;text-transform:uppercase}
+  h1{font-size:2.6rem;line-height:1.2;margin:10px 0 14px;letter-spacing:-.5px}
+  h1 span{color:var(--red)}
+  .sub{color:var(--muted);max-width:680px}
+  .meta-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;
+        padding:6px 14px;font-size:.85rem;color:var(--muted)}
+  .chip b{color:var(--txt)}
+
+  /* Index snapshot */
+  .snapshot{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0 8px}
+  .stat{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);
+        border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .stat .k{font-size:.8rem;color:var(--muted)}
+  .stat .v{font-size:1.6rem;font-weight:800;margin-top:4px}
+  .stat .d{font-size:.9rem;font-weight:700;margin-top:2px}
+  .up{color:var(--red)} .down{color:var(--green)}
+
+  /* Section titles */
+  .sec-title{display:flex;align-items:baseline;gap:12px;margin:54px 0 22px}
+  .sec-title h2{font-size:1.5rem;letter-spacing:-.3px}
+  .sec-title .bar{flex:1;height:1px;background:var(--line)}
+  .sec-title .hint{font-size:.78rem;color:var(--muted);font-weight:400}
+
+  /* Chart */
+  .chart-card{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);
+              border-radius:18px;padding:22px 22px 14px;box-shadow:var(--shadow)}
+  .chart-wrap{position:relative;height:340px}
+  .chart-note{font-size:.78rem;color:var(--muted);margin-top:10px}
+
+  /* Live news */
+  .live-head{display:flex;align-items:center;gap:10px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(39,194,129,.6);
+       animation:pulse 1.8s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(39,194,129,.6)}70%{box-shadow:0 0 0 10px rgba(39,194,129,0)}100%{box-shadow:0 0 0 0 rgba(39,194,129,0)}}
+  #live-status{font-size:.8rem;color:var(--muted)}
+  .live-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .news{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+        transition:transform .15s ease,border-color .15s ease}
+  .news:hover{transform:translateY(-2px);border-color:#36425a}
+  .news .src{font-size:.74rem;color:var(--gold);font-weight:700}
+  .news a{display:block;font-size:1.02rem;font-weight:600;color:var(--txt);margin:5px 0 4px}
+  .news a:hover{color:var(--blue);text-decoration:none}
+  .news .t{font-size:.78rem;color:var(--muted)}
+  .skeleton{height:86px;border-radius:14px;background:linear-gradient(90deg,var(--panel) 25%,var(--panel-2) 50%,var(--panel) 75%);
+            background-size:200% 100%;animation:sh 1.3s infinite}
+  @keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  #refresh-btn{margin-left:auto;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);
+               border-radius:8px;padding:6px 14px;font-size:.82rem;cursor:pointer}
+  #refresh-btn:hover{border-color:#36425a}
+
+  /* Timeline */
+  .timeline{position:relative;padding-left:26px}
+  .timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .item{position:relative;margin-bottom:22px}
+  .item::before{content:"";position:absolute;left:-26px;top:7px;width:14px;height:14px;border-radius:50%;
+        background:var(--bg);border:3px solid var(--gold)}
+  .item.is-up::before{border-color:var(--red)}
+  .item.is-down::before{border-color:var(--green)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
+        transition:transform .15s ease,border-color .15s ease}
+  .card:hover{transform:translateY(-2px);border-color:#36425a}
+  .date{font-size:.78rem;color:var(--gold);font-weight:700;letter-spacing:.05em}
+  .card h3{font-size:1.18rem;margin:6px 0 8px}
+  .card p{color:var(--muted);font-size:.96rem}
+  .tags{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .tag{font-size:.74rem;padding:3px 10px;border-radius:6px;background:var(--panel-2);
+       border:1px solid var(--line);color:var(--muted)}
+  .pt-up{color:var(--red);font-weight:800}
+  .pt-down{color:var(--green);font-weight:800}
+
+  /* Story grid */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .feature{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);
+           border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+  .feature .kicker{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+  .feature.warn .kicker{color:var(--red)}
+  .feature h3{font-size:1.25rem;margin:8px 0 10px}
+  .feature p{color:var(--muted);font-size:.96rem;margin-bottom:10px}
+  .feature ul{list-style:none;margin-top:10px}
+  .feature li{padding:7px 0;border-top:1px dashed var(--line);font-size:.92rem;color:var(--muted)}
+  .feature li b{color:var(--txt)}
+
+  /* Watch list */
+  .watch{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .watch .w{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .watch .w .when{color:var(--gold);font-weight:700;font-size:.85rem}
+  .watch .w h4{margin:6px 0 6px;font-size:1.05rem}
+  .watch .w p{color:var(--muted);font-size:.9rem}
+
+  /* Sources */
+  .sources{margin-top:18px;columns:2;column-gap:28px}
+  .sources li{margin:0 0 10px;font-size:.9rem;break-inside:avoid;list-style:none;padding-left:14px;position:relative}
+  .sources li::before{content:"▹";position:absolute;left:0;color:var(--gold)}
+
+  footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0 50px;color:var(--muted);font-size:.85rem}
+  .disclaimer{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gold);
+              border-radius:10px;padding:14px 18px;margin-top:16px;font-size:.86rem;color:var(--muted)}
+
+  @media(max-width:760px){
+    h1{font-size:1.9rem}
+    .snapshot{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:1fr}
+    .watch{grid-template-columns:1fr}
+    .sources{columns:1}
+    .live-grid{grid-template-columns:1fr}
+    .chart-wrap{height:280px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Taiwan Stock Market · 7-Day Briefing</div>
+    <h1>台股七日<span>重磅新聞</span>盤點</h1>
+    <p class="sub">2026 年 6 月 10 日 – 6 月 16 日。一週內走完「史上第 3 大跌點 → 報復性反彈 → 史上第 6 大跌點 → 收復萬點失土」的劇烈劇本，融資槓桿與違約交割同步引爆。以下為本週最關鍵的市場事件整理。</p>
+    <div class="meta-row">
+      <span class="chip">資料區間 <b>06/10 – 06/16</b></span>
+      <span class="chip">更新日期 <b>2026/06/16</b></span>
+      <span class="chip">本週主軸 <b>暴跌・暴漲・違約交割</b></span>
+    </div>
+
+    <div class="snapshot">
+      <div class="stat">
+        <div class="k">加權指數（6/16 收盤）</div>
+        <div class="v">45,809.19</div>
+        <div class="d up">▲ 412.2 (+0.91%)</div>
+      </div>
+      <div class="stat">
+        <div class="k">單日最大跌點（6/10）</div>
+        <div class="v down">-1,478</div>
+        <div class="d down">史上第 6 大跌點</div>
+      </div>
+      <div class="stat">
+        <div class="k">單日最大漲點（6/9）</div>
+        <div class="v up">+1,201</div>
+        <div class="d up">+2.76% 報復性反彈</div>
+      </div>
+      <div class="stat">
+        <div class="k">本週違約交割</div>
+        <div class="v">1.72 億</div>
+        <div class="d">佳必琪+群聯</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- INTERACTIVE CHART -->
+  <div class="sec-title"><h2>📈 加權指數走勢（互動圖）</h2><span class="bar"></span></div>
+  <div class="chart-card">
+    <div class="chart-wrap"><canvas id="indexChart"></canvas></div>
+    <div class="chart-note">＊ 數據依各日盤後公告收盤點位整理（6/8、6/11 為依漲跌點推算之收盤值），僅供走勢示意。滑鼠移到資料點可查看當日漲跌。</div>
+  </div>
+
+  <!-- LIVE NEWS -->
+  <div class="sec-title">
+    <h2>📰 即時新聞</h2>
+    <span class="hint">（開啟頁面自動抓取最新台股新聞）</span>
+    <span class="bar"></span>
+  </div>
+  <div class="live-head" style="margin-bottom:16px">
+    <span class="dot"></span>
+    <span id="live-status">正在載入即時新聞…</span>
+    <button id="refresh-btn" onclick="loadLiveNews()">↻ 重新整理</button>
+  </div>
+  <div class="live-grid" id="live-news">
+    <div class="skeleton"></div><div class="skeleton"></div>
+    <div class="skeleton"></div><div class="skeleton"></div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="sec-title"><h2>📅 本週大盤時間軸</h2><span class="bar"></span></div>
+  <div class="timeline">
+
+    <div class="item is-down">
+      <div class="card">
+        <div class="date">2026 / 06 / 08（一）</div>
+        <h3>急殺 <span class="pt-down">-1,568 點</span>，創史上第 3 大跌點</h3>
+        <p>美股費半重挫拖累，台股單日重摔超過 1,500 點，恐慌情緒蔓延，為後續違約交割事件埋下伏筆。</p>
+        <div class="tags"><span class="tag">恐慌賣壓</span><span class="tag">費半連動</span></div>
+      </div>
+    </div>
+
+    <div class="item is-up">
+      <div class="card">
+        <div class="date">2026 / 06 / 09（二）</div>
+        <h3>報復性反彈 <span class="pt-up">+1,201.66 點（+2.76%）</span>，收 44,704.44</h3>
+        <p>美股費城半導體指數前一日大反彈逾 5.6%，激勵台股展開反攻。但外資逆勢擴大賣超 778.57 億元，形成「量價虛增、籌碼割裂」的虛胖反彈。</p>
+        <div class="tags"><span class="tag">費半反彈</span><span class="tag">外資賣超 778 億</span><span class="tag">籌碼割裂</span></div>
+      </div>
+    </div>
+
+    <div class="item is-down">
+      <div class="card">
+        <div class="date">2026 / 06 / 10（三）</div>
+        <h3>狂瀉 <span class="pt-down">-1,478 點</span>，失守月線，史上第 6 大跌點</h3>
+        <p>反彈一日即破功，加權指數收 43,225 點，跌破月線防守。三個交易日內走完「暴跌→暴漲→再暴跌」，融資槓桿過高、流動性局部鎖死，當日盤後即傳出指標股違約交割。</p>
+        <div class="tags"><span class="tag">跌破月線</span><span class="tag">融資斷頭</span><span class="tag">流動性風險</span></div>
+      </div>
+    </div>
+
+    <div class="item is-up">
+      <div class="card">
+        <div class="date">2026 / 06 / 11（四）</div>
+        <h3>盤中震盪 1,456 點後收斂，台積電配 6 元「秒填息」</h3>
+        <p>大盤上沖下洗逾 1,456 點，終場小跌 76 點，守穩 4 萬 3 關卡。權值王台積電當日除息、每股配發 6 元現金股利，開盤即完成填息，成為市場最大定心丸。</p>
+        <div class="tags"><span class="tag">台積電除息</span><span class="tag">秒填息</span><span class="tag">守穩 43K</span></div>
+      </div>
+    </div>
+
+    <div class="item is-up">
+      <div class="card">
+        <div class="date">2026 / 06 / 16（一）</div>
+        <h3>量增收紅 <span class="pt-up">+412.2 點（+0.91%）</span>，收 45,809.19</h3>
+        <p>本週收復前波失土，量能放大至 1.197 兆元，盤中高低點皆走高，市場情緒由極度恐慌轉趨穩定，但成交量顯示資金仍在高檔激烈換手。</p>
+        <div class="tags"><span class="tag">收復失土</span><span class="tag">量能 1.2 兆</span><span class="tag">高檔換手</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FEATURE STORIES -->
+  <div class="sec-title"><h2>🔥 重點新聞深掘</h2><span class="bar"></span></div>
+  <div class="grid">
+
+    <div class="feature warn">
+      <div class="kicker">⚠ 槓桿風暴</div>
+      <h3>佳必琪、群聯雙爆違約交割，合計 1.72 億元</h3>
+      <p>劇烈「暴跌→暴漲→再暴跌」走勢下，散戶融資槓桿斷頭，違約交割接連引爆。</p>
+      <ul>
+        <li><b>佳必琪</b>：遭新光證通報，金額達 <b>1 億 4,950 萬元</b>，創今年單一個股最高紀錄</li>
+        <li><b>群聯</b>：遭國泰敦南、台新潮州 2 家券商通報，金額 <b>2,284 萬元</b></li>
+        <li>今年以來上市櫃已累計 <b>十起</b>重大違約：環宇-KY、旺宏、聯亞、金居、穩懋、信驊等接連申報</li>
+      </ul>
+    </div>
+
+    <div class="feature">
+      <div class="kicker">🏔 護國神山</div>
+      <h3>台積電配 6 元秒填息，法人目標價上看 2,600 元</h3>
+      <p>在大盤劇烈震盪中，台積電扮演穩盤關鍵，獲利展望持續上修。</p>
+      <ul>
+        <li>6/11 除息每股 <b>6 元</b>現金股利，開盤即完成填息</li>
+        <li>法人估 <b>2026 全年 EPS 可逼近百元</b></li>
+        <li>目標價由市場上修至 <b>2,600 元</b>，維持「買進」評等</li>
+        <li>市場另有「年底上看 5 萬點、台積電上看 3,000 元」的樂觀推測</li>
+      </ul>
+    </div>
+
+    <div class="feature">
+      <div class="kicker">💰 資金流向</div>
+      <h3>AI＋半導體成唯一主戰場，資金結構性重組</h3>
+      <p>外資操作呈現「同族群汰弱留強」，資金往流動性足、題材夠、籌碼能承接處集中。</p>
+      <ul>
+        <li>呈「啞鈴型」偏好：集中毛利率擴張／高 EPS 成長科技股 + 低價傳產</li>
+        <li>題材由 GPU、AI 伺服器，擴散至<b>液冷散熱、CoWoS／HBM、CPO 矽光子、48V 高壓供電</b></li>
+        <li>多家投信法人上修 2026 台股展望，看好 AI 出口動能延續</li>
+      </ul>
+    </div>
+
+    <div class="feature warn">
+      <div class="kicker">📉 風險提醒</div>
+      <h3>「量價虛增、籌碼割裂」的虛胖反彈</h3>
+      <p>本週反彈雖猛，但外資同步擴大賣超，籌碼結構並不健康。</p>
+      <ul>
+        <li>6/9 大漲日外資逆勢賣超 <b>778.57 億元</b></li>
+        <li>融資維持率偏低，個股一遇急殺即觸發斷頭與違約</li>
+        <li>高檔換手量能放大，波動度仍處歷史高位</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- WATCH LIST -->
+  <div class="sec-title"><h2>👀 未來兩週關鍵事件</h2><span class="bar"></span></div>
+  <div class="watch">
+    <div class="w">
+      <div class="when">6/17（三）</div>
+      <h4>Fed 利率決策</h4>
+      <p>聯準會 6 月會議結果牽動全球風險資產與台股資金面，為近期最大變數。</p>
+    </div>
+    <div class="w">
+      <div class="when">近期公布</div>
+      <h4>美國 CPI 數據</h4>
+      <p>通膨數據將影響 Fed 後續路徑與市場對降息的預期，半導體股對利率敏感。</p>
+    </div>
+    <div class="w">
+      <div class="when">本月</div>
+      <h4>台積電除息行情</h4>
+      <p>權值王填息進度為大盤定心丸，市場關注其能否帶動指數穩步墊高。</p>
+    </div>
+  </div>
+
+  <!-- SOURCES -->
+  <div class="sec-title"><h2>🔗 資料來源</h2><span class="bar"></span></div>
+  <ul class="sources">
+    <li><a href="https://www.sinotrade.com.tw/richclub/hotstock/%E5%8F%B0%E8%82%A1%E7%9B%A4%E5%BE%8C-%E8%B2%BB%E5%8D%8A%E5%BC%B7%E5%BD%88%E5%BC%95%E7%88%86%E5%8F%8D%E6%94%BB-%E5%8A%A0%E6%AC%8A%E6%8C%87%E6%95%B8%E5%A4%A7%E6%BC%A21-201%E9%BB%9E%E9%87%8D%E8%BF%9444K-%E8%A2%AB%E5%8B%95%E5%85%83%E4%BB%B6-%E7%9F%B3%E8%8B%B1%E5%85%83%E4%BB%B6%E5%8F%8A%E9%87%91%E8%9E%8D%E9%A1%9E%E8%82%A1%E9%A0%98%E6%BC%B2-0609-6a27c4eb4491e2bf801ccefd" target="_blank" rel="noopener">永豐金證券 豐雲學堂｜0609 台股盤後：費半強彈、加權大漲 1,201 點</a></li>
+    <li><a href="https://www.sinotrade.com.tw/richclub/hotstock/%E5%8F%B0%E8%82%A1%E7%9B%A4%E5%BE%8C-%E5%A4%A7%E7%9B%A4%E9%9C%87%E7%9B%AA1-456%E9%BB%9E%E5%BE%8C%E6%94%B6%E6%96%82-%E7%B5%82%E5%A0%B4%E5%B0%8F%E8%B7%8C76%E9%BB%9E%E5%AE%88%E7%A9%A94%E8%90%AC3%E9%97%9C%E5%8D%A1-%E5%8F%B0%E7%A9%8D%E9%9B%BB%E9%85%8D%E7%99%BC6%E5%85%83%E7%A7%92%E5%A1%AB%E6%81%AF0611-6a2a6a01199469d0fd3fc4ee" target="_blank" rel="noopener">豐雲學堂｜0611 台股盤後：震盪 1,456 點、台積電配 6 元秒填息</a></li>
+    <li><a href="https://www.sinotrade.com.tw/richclub/hotstock/%E5%8F%B0%E8%82%A1%E6%80%A5%E8%B7%8C%E9%82%84%E6%9C%83%E5%86%8D%E9%9C%87%E5%97%8E-%E6%9C%AA%E4%BE%86%E5%85%A9%E9%80%B1%E9%97%9C%E9%8D%B5%E4%BA%8B%E4%BB%B6%E4%B8%80%E6%AC%A1%E7%9C%8B-%E5%8F%B0%E7%A9%8D%E9%9B%BB%E9%99%A4%E6%81%AF-%E7%BE%8E%E5%9C%8B-CPI-Fed-%E6%B1%BA%E7%AD%96%E6%88%90%E8%A7%80%E5%AF%9F%E9%87%8D%E9%BB%9E-%E8%82%A1%E5%B8%82%E8%A9%B1%E9%A1%8C-6a26074c6c6d82bf0a9806eb" target="_blank" rel="noopener">豐雲學堂｜未來兩週關鍵事件：台積電除息、美國 CPI、Fed 決策</a></li>
+    <li><a href="https://money.udn.com/money/story/5607/9556302" target="_blank" rel="noopener">經濟日報｜佳必琪、群聯爆鉅額違約交割 合計 1.72 億元</a></li>
+    <li><a href="https://tw.stock.yahoo.com/news/%E5%8F%88%E6%9C%89%E9%9F%AD%E8%8F%9C%E7%BF%BB%E8%BB%8A%EF%BC%81%E4%BD%B3%E5%BF%85%E7%90%AA%E3%80%81%E7%BE%A4%E8%81%AF%E7%88%86%E9%81%95%E7%B4%84%E4%BA%A4%E5%89%B2-%E9%87%91%E9%A1%8D%E9%80%BE17%E5%84%84%E5%85%83-104930957.html" target="_blank" rel="noopener">Yahoo 股市｜佳必琪、群聯爆違約交割 金額逾 1.7 億元</a></li>
+    <li><a href="https://tw.stock.yahoo.com/news/%E7%9B%AE%E6%A8%99%E5%83%B9%E7%9B%B4%E4%B8%8A2600%E5%85%83-%E5%8F%B0%E7%A9%8D%E9%9B%BB2026%E5%B9%B4eps%E5%8F%AF%E9%80%BC%E8%BF%91%E7%99%BE%E5%85%83-%E6%B3%95%E4%BA%BA%E6%8F%AD3%E5%B9%B4-%E7%84%A1%E6%95%B5%E5%85%A7%E5%B9%95-104500873.html" target="_blank" rel="noopener">Yahoo 股市｜台積電 2026 EPS 逼近百元、目標價上看 2,600 元</a></li>
+    <li><a href="https://news.cnyes.com/news/id/6442593" target="_blank" rel="noopener">鉅亨網｜外資、政策資金同步進場 AI 成唯一主戰場</a></li>
+    <li><a href="https://finance.ettoday.net/news/3180574" target="_blank" rel="noopener">ETtoday 財經雲｜佳必琪、群聯雙爆違約交割 3 券商通報</a></li>
+  </ul>
+
+  <div class="disclaimer">
+    ⚠ <b>免責聲明：</b>本網站內容彙整自公開新聞報導，僅供資訊整理與教育用途，不構成任何投資建議或買賣依據。即時新聞由 Google News 自動聚合，內容版權屬各原始媒體。股市有風險，數據以各券商與交易所公告為準，投資前請審慎評估自身風險承受能力。
+  </div>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>台股七日重磅新聞盤點 · 資料區間 2026/06/10 – 06/16 · 製作於 2026/06/16</div>
+    <div style="margin-top:6px">精選新聞彙整自永豐金證券豐雲學堂、經濟日報、Yahoo 股市、鉅亨網、ETtoday 等公開報導；即時新聞來源 Google News。</div>
+  </div>
+</footer>
+
+<script>
+/* ============ 互動走勢圖 ============ */
+(function(){
+  const ctx = document.getElementById('indexChart');
+  const labels = ['6/05','6/08','6/09','6/10','6/11','6/16'];
+  const data   = [45070, 43503, 44704.44, 43225, 43149, 45809.19];
+  const grad = ctx.getContext('2d').createLinearGradient(0,0,0,340);
+  grad.addColorStop(0,'rgba(90,169,255,.35)');
+  grad.addColorStop(1,'rgba(90,169,255,0)');
+  new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[{
+      label:'加權指數收盤',data,
+      borderColor:'#5aa9ff',borderWidth:2.5,
+      fill:true,backgroundColor:grad,
+      tension:.3,pointRadius:5,pointBackgroundColor:'#5aa9ff',
+      pointHoverRadius:7
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#1b2230',borderColor:'#27303f',borderWidth:1,
+          padding:12,titleColor:'#f4c560',bodyColor:'#e7ecf3',
+          callbacks:{
+            label:(c)=>{
+              const v=c.parsed.y;
+              let diff='';
+              if(c.dataIndex>0){
+                const d=v-data[c.dataIndex-1];
+                diff='  ('+(d>=0?'▲+':'▼')+d.toFixed(0)+' 點)';
+              }
+              return '收盤 '+v.toLocaleString()+diff;
+            }
+          }
+        }
+      },
+      scales:{
+        x:{grid:{color:'#1b2230'},ticks:{color:'#93a1b5'}},
+        y:{grid:{color:'#1b2230'},ticks:{color:'#93a1b5',callback:v=>v.toLocaleString()}}
+      }
+    }
+  });
+})();
+
+/* ============ 即時新聞自動抓取 ============ */
+// 純靜態頁面受 CORS 限制，透過公開代理抓取 Google News RSS（涵蓋台股各家媒體）
+const RSS = 'https://news.google.com/rss/search?q=' +
+            encodeURIComponent('台股 OR 台積電 when:7d') +
+            '&hl=zh-TW&gl=TW&ceid=TW:zh-Hant';
+const PROXIES = [
+  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+  u => 'https://thingproxy.freeboard.io/fetch/' + u
+];
+
+function timeAgo(d){
+  const s=(Date.now()-d.getTime())/1000;
+  if(s<3600) return Math.max(1,Math.floor(s/60))+' 分鐘前';
+  if(s<86400) return Math.floor(s/3600)+' 小時前';
+  return Math.floor(s/86400)+' 天前';
+}
+
+async function loadLiveNews(){
+  const box=document.getElementById('live-news');
+  const status=document.getElementById('live-status');
+  status.textContent='正在載入即時新聞…';
+  box.innerHTML='<div class="skeleton"></div>'.repeat(4);
+
+  for(const proxy of PROXIES){
+    try{
+      const res=await fetch(proxy(RSS),{cache:'no-store'});
+      if(!res.ok) continue;
+      const xml=new DOMParser().parseFromString(await res.text(),'text/xml');
+      const items=[...xml.querySelectorAll('item')].slice(0,10);
+      if(!items.length) continue;
+
+      box.innerHTML='';
+      items.forEach(it=>{
+        const rawTitle=(it.querySelector('title')?.textContent||'').trim();
+        const link=it.querySelector('link')?.textContent||'#';
+        const pub=it.querySelector('pubDate')?.textContent;
+        let src=it.getElementsByTagName('source')[0]?.textContent||'';
+        let title=rawTitle;
+        const m=rawTitle.match(/^(.*) - ([^-]+)$/);
+        if(m){title=m[1];if(!src)src=m[2];}
+        const d=pub?new Date(pub):null;
+        const el=document.createElement('div');
+        el.className='news';
+        el.innerHTML=
+          '<div class="src">'+ (src||'新聞') +'</div>'+
+          '<a href="'+link+'" target="_blank" rel="noopener">'+title+'</a>'+
+          '<div class="t">'+(d?timeAgo(d):'')+'</div>';
+        box.appendChild(el);
+      });
+      const now=new Date();
+      status.textContent='已更新 ｜ '+items.length+' 則最新台股新聞（'+
+        now.getHours().toString().padStart(2,'0')+':'+
+        now.getMinutes().toString().padStart(2,'0')+'）';
+      return;
+    }catch(e){/* try next proxy */}
+  }
+
+  // 全部代理失敗 → 退回精選新聞
+  status.textContent='即時來源暫時無法連線，以下顯示本週精選新聞';
+  const fb=[
+    ['經濟日報','佳必琪、群聯爆鉅額違約交割 合計 1.72 億元','https://money.udn.com/money/story/5607/9556302'],
+    ['豐雲學堂','0611 台股盤後：台積電配 6 元秒填息、守穩 43K','https://www.sinotrade.com.tw/richclub'],
+    ['Yahoo 股市','台積電 2026 EPS 逼近百元、目標價上看 2,600 元','https://tw.stock.yahoo.com/'],
+    ['鉅亨網','外資、政策資金同步進場 AI 成唯一主戰場','https://news.cnyes.com/news/id/6442593']
+  ];
+  box.innerHTML='';
+  fb.forEach(([s,t,l])=>{
+    const el=document.createElement('div');el.className='news';
+    el.innerHTML='<div class="src">'+s+'</div><a href="'+l+'" target="_blank" rel="noopener">'+t+'</a><div class="t">本週精選</div>';
+    box.appendChild(el);
+  });
+}
+loadLiveNews();
+</script>
+
+</body>
+</html>
